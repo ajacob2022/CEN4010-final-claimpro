@@ -1,0 +1,32 @@
+{
+  "carrier_id": "usps",
+  "carrier_name": "USPS (Priority Mail / Ground Advantage)",
+  "mode": "PARCEL",
+  "count_from": "ship_date",
+  "filing_window": {
+    "days": 60
+  },
+  "loss_wait_days": 15,
+  "include_freight_charge": true,
+  "freight_claim_types": [
+    "loss"
+  ],
+  "liability": {
+    "type": "declared_value",
+    "default_declared_value": "100.00"
+  },
+  "required_documents": {
+    "damage": [
+      "commercial_invoice",
+      "photos"
+    ],
+    "loss": [
+      "commercial_invoice"
+    ],
+    "shortage": [
+      "commercial_invoice",
+      "photos"
+    ]
+  },
+  "notes": "Domestic Priority Mail and Ground Advantage only (not Express or military). Declared value = insurance purchased. Postage claimed on loss only, within the insured limit. USPS Pub 122, Feb 2026."
+}

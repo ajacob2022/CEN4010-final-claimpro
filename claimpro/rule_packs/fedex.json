@@ -1,0 +1,33 @@
+{
+  "carrier_id": "fedex",
+  "carrier_name": "FedEx (US package)",
+  "mode": "PARCEL",
+  "count_from": "ship_date",
+  "filing_window": {
+    "days": 60
+  },
+  "filing_window_by_type": {
+    "loss": {
+      "months": 9
+    }
+  },
+  "include_freight_charge": false,
+  "liability": {
+    "type": "declared_value",
+    "default_declared_value": "100.00"
+  },
+  "required_documents": {
+    "damage": [
+      "commercial_invoice",
+      "photos"
+    ],
+    "loss": [
+      "commercial_invoice"
+    ],
+    "shortage": [
+      "commercial_invoice",
+      "photos"
+    ]
+  },
+  "notes": "US packages only. Deadlines from fedex.com claims page; $100 default from 2026 Service Guide, which also has 90-day filing wording, so the shorter limit is used. Shipping refund not verified, so not claimed. Checked 2026-12-06."
+}

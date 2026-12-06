@@ -1,0 +1,14 @@
+{
+  "carrier_id": "parceljet",
+  "carrier_name": "ParcelJet Express (sample)",
+  "mode": "PARCEL",
+  "filing_window": {"days": 60},
+  "include_freight_charge": false,
+  "liability": {"type": "declared_value", "default_declared_value": "100.00"},
+  "required_documents": {
+    "damage": ["commercial_invoice", "photos"],
+    "loss": ["commercial_invoice"],
+    "shortage": ["commercial_invoice", "packing_list", "photos"]
+  },
+  "notes": "Illustrative values for a fictional parcel carrier contract."
+}

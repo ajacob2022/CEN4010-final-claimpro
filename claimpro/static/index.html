@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLaiMpro</title>
+<style>
+  :root { --ink:#1d2430; --quiet:#5b6573; --line:#d9dee5; --accent:#0b6bcb; --ok:#1f8a4c; --warn:#b26a00; --bad:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:#f6f7f9; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:16px; align-items:center; }
+  header h1 { font-size:18px; margin:0; } header .who { margin-left:auto; display:flex; gap:8px; }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:16px; padding:16px 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--quiet); margin-top:8px; }
+  input, select, textarea { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { padding:6px 12px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; cursor:pointer; font:inherit; }
+  button.alt { background:#fff; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--line); }
+  tr.row:hover { background:#eef4fb; cursor:pointer; }
+  tr.row.approved { background:#d9f2e3; } tr.row.approved:hover { background:#c4ead3; }
+  tr.row.filed { background:#1f6b41; color:#fff; } tr.row.filed:hover { background:#185533; }
+  tr.row.filed .pill { color:#fff; }
+  tr.row.ready { background:#ffe8c7; } tr.row.ready:hover { background:#ffdba6; }
+  .pill { white-space:nowrap; padding:1px 8px; border-radius:10px; font-size:12px; border:1px solid currentColor; }
+  .OK { color:var(--ok); } .Warning { color:var(--warn); } .Critical, .Expired { color:var(--bad); }
+  pre { white-space:pre-wrap; background:#f6f7f9; padding:10px; border-radius:6px; border:1px solid var(--line); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .totals { color:var(--quiet); margin-bottom:8px; }
+  #msg { color:var(--bad); min-height:18px; }
+  .filters { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; }
+  .filters label { margin:0; }
+  dialog { width:560px; max-width:95vw; max-height:90vh; border:1px solid var(--line); border-radius:8px; padding:16px; color:var(--ink); }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  fieldset { border:1px solid var(--line); border-radius:6px; margin:10px 0 0; }
+  .check { display:inline-block; margin-right:10px; } .check input { width:auto; margin-right:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CLaiMpro</h1><span style="color:var(--quiet)">Carrier claim preparation · Coastline Fulfillment (fictional)</span>
+  <div class="who">
+    <input id="user" value="adam" style="width:110px" aria-label="User">
+    <select id="role" aria-label="Role"><option>Associate</option><option selected>Specialist</option><option>Manager</option></select>
+  </div>
+</header>
+<main>
+  <div>
+  <p style="margin:0 0 10px"><button class="alt" onclick="openRules()">Carrier options</button></p>
+  <section>
+    <h2>New incident</h2>
+    <label>Shipment reference<input id="ref" value="BOL-48213"></label>
+    <label>Carrier<select id="carrier"></select></label>
+    <div id="cnotes" style="font-size:12px; color:var(--quiet)"></div>
+    <label>Ship date<input id="sdate" type="date"></label>
+    <div class="row2">
+      <label>Claim type<select id="type"><option>damage</option><option>loss</option><option>shortage</option></select></label>
+      <label>Delivery date<input id="ddate" type="date"></label>
+    </div>
+    <label>Client brand<input id="client" value="Sunbird Home Goods"></label>
+    <div class="row2">
+      <label>SKU<input id="sku" value="LAMP-220"></label>
+      <label>Qty affected<input id="qty" type="number" value="6"></label>
+      <label>Unit cost ($)<input id="cost" value="84.50"></label>
+      <label>Unit weight (lb)<input id="wt" value="9"></label>
+    </div>
+    <div class="row2">
+      <label>Freight charge ($)<input id="freight" value="142.00"></label>
+      <label>Salvage ($)<input id="salvage" value="0"></label>
+    </div>
+    <label>Notes<textarea id="notes" rows="2">Pallet crushed on arrival; exception noted on POD.</textarea></label>
+    <p><button onclick="createClaim()">Create claim</button></p>
+    <div id="msg"></div>
+  </section>
+  </div>
+  <div>
+    <section>
+      <h2>Claims</h2>
+      <div class="filters">
+        <label>Status<select id="fstatus" onchange="refresh()"><option value="open">Open</option><option value="Draft">Draft</option><option value="Ready for review">Ready for review</option><option value="Approved">Approved</option><option value="Filed">Filed</option><option value="all">All</option></select></label>
+        <label>Carrier<select id="fcarrier" onchange="refresh()"><option value="">All carriers</option></select></label>
+        <label>Claim type<select id="ftype" onchange="refresh()"><option value="">All types</option><option>damage</option><option>loss</option><option>shortage</option></select></label>
+      </div>
+      <div class="totals" id="totals"></div>
+      <table><thead><tr><th>Claim</th><th>Type</th><th>Shipment</th><th>Carrier</th><th>Created</th><th>Status</th><th>Deadline</th><th>Claimed</th></tr></thead><tbody id="list"></tbody></table>
+    </section>
+    <section id="detail" style="margin-top:16px; display:none"></section>
+  </div>
+</main>
+<dialog id="rules">
+  <button class="alt" onclick="$('rules').close()" aria-label="Close" style="float:right; border:0; font-size:20px; line-height:1; padding:0 4px">&times;</button>
+  <h2>Carrier options</h2>
+  <label>Carrier<select id="rcarrier" onchange="fillRules()"></select></label>
+  <div id="rform"></div>
+  <p><button id="rsave" onclick="saveRules()">Save</button> <button class="alt" onclick="$('rules').close()">Close</button></p>
+  <div id="rmsg"></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+let carriers = [], docTypes = {};
+const hdr = () => ({ 'Content-Type':'application/json', 'X-User':$('user').value, 'X-Role':$('role').value });
+async function api(path, method='GET', body) {
+  const r = await fetch(path, { method, headers: hdr(), body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+  return data;
+}
+function say(t) { $('msg').textContent = t || ''; }
+async function init() {
+  const d = new Date(); d.setDate(d.getDate() - 10); $('ddate').value = d.toISOString().slice(0,10);
+  d.setDate(d.getDate() - 3); $('sdate').value = d.toISOString().slice(0,10);
+  docTypes = await api('/document-types');
+  await loadCarriers();
+  refresh();
+}
+async function loadCarriers() {
+  const picked = $('carrier').value || 'gulfstream-ltl', filtered = $('fcarrier').value;
+  carriers = await api('/carriers');
+  const options = carriers.map(c => `<option value="${esc(c.carrier_id)}">${esc(c.name)}</option>`).join('');
+  $('carrier').innerHTML = options;
+  $('fcarrier').innerHTML = '<option value="">All carriers</option>' + options;
+  $('carrier').value = picked; $('fcarrier').value = filtered;
+  $('carrier').onchange = () => $('cnotes').textContent = carriers.find(x => x.carrier_id === $('carrier').value).notes;
+  $('carrier').onchange();
+}
+const TYPES = ['damage','loss','shortage'];
+let packs = [];
+async function openRules() {
+  packs = await api('/carriers/rules');
+  $('rcarrier').innerHTML = packs.map(p => `<option value="${esc(p.carrier_id)}">${esc(p.carrier_name)}</option>`).join('');
+  fillRules();
+  $('rules').showModal();
+}
+const num = (id, label, value) => `<label>${label}<input id="${id}" type="number" min="0" step="any" value="${value ?? ''}"></label>`;
+const check = (name, value, on, label) => `<label class="check"><input type="checkbox" name="${name}" value="${value}" ${on ? 'checked' : ''}>${label}</label>`;
+const checked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
+function fillRules() {
+  const p = packs.find(x => x.carrier_id === $('rcarrier').value), l = p.liability;
+  const manager = $('role').value === 'Manager';
+  $('rmsg').textContent = manager ? '' : 'View only. Switch to the Manager role to make changes.';
+  $('rsave').disabled = !manager;
+  $('rform').innerHTML = `<fieldset id="rfields" style="border:0; margin:0; padding:0" ${manager ? '' : 'disabled'}>
+    <label>Carrier name<input id="rname" value="${esc(p.carrier_name)}"></label>
+    <fieldset><legend>Filing deadline</legend>
+      <div class="row2">${num('rmonths', 'Months', p.filing_window.months)}${num('rdays', 'Plus days', p.filing_window.days)}</div>
+      <label>Counted from<select id="rfrom"><option value="delivery_date">Delivery date</option><option value="ship_date">Ship date</option></select></label>
+      <label>Different deadline for some claim types (leave blank to use the one above)</label>
+      ${TYPES.map(t => `<div class="row2">${num('rm_' + t, t + ': months', p.filing_window_by_type[t]?.months)}${num('rd_' + t, t + ': days', p.filing_window_by_type[t]?.days)}</div>`).join('')}
+      ${num('rwait', 'Days to wait before filing a loss', p.loss_wait_days)}
+    </fieldset>
+    <fieldset><legend>Money</legend>
+      <label>Liability limit<select id="rltype"><option value="per_lb">Per pound</option><option value="declared_value">Declared value</option><option value="none">No limit</option></select></label>
+      <div class="row2">${num('rperlb', '$ per pound', l.limit_per_lb)}${num('rdeclared', 'Default declared value ($)', l.default_declared_value)}</div>
+      ${num('rmax', 'Most paid per claim ($, optional)', l.max_per_claim)}
+      <label class="check"><input type="checkbox" id="rfreight" ${p.include_freight_charge ? 'checked' : ''}>Refunds shipping charge</label>
+      <label>Shipping is refunded for</label>
+      ${TYPES.map(t => check('rft', t, !p.freight_claim_types || p.freight_claim_types.includes(t), t)).join('')}
+    </fieldset>
+    ${TYPES.map(t => `<fieldset><legend>Documents required for ${t}</legend>${DOCS.map(d => check('rdoc_' + t, d, (p.required_documents[t] || []).includes(d), d)).join('')}</fieldset>`).join('')}
+    <label>Notes<textarea id="rnotes" rows="3">${esc(p.notes)}</textarea></label></fieldset>`;
+  $('rfrom').value = p.count_from; $('rltype').value = l.type;
+}
+async function saveRules() {
+  const old = packs.find(x => x.carrier_id === $('rcarrier').value);
+  const opt = id => $(id).value === '' ? null : $(id).value;
+  const byType = {};
+  TYPES.forEach(t => { if (opt('rm_' + t) || opt('rd_' + t)) byType[t] = { months: +$('rm_' + t).value, days: +$('rd_' + t).value }; });
+  const freightTypes = checked('rft');
+  const pack = {
+    carrier_id: old.carrier_id, mode: old.mode, carrier_name: $('rname').value.trim(),
+    filing_window: { months: +$('rmonths').value, days: +$('rdays').value }, filing_window_by_type: byType,
+    count_from: $('rfrom').value, loss_wait_days: +$('rwait').value,
+    include_freight_charge: $('rfreight').checked, freight_claim_types: freightTypes.length === TYPES.length ? null : freightTypes,
+    liability: { type: $('rltype').value, limit_per_lb: opt('rperlb'), default_declared_value: opt('rdeclared'), max_per_claim: opt('rmax') },
+    required_documents: Object.fromEntries(TYPES.map(t => [t, checked('rdoc_' + t)])),
+    notes: $('rnotes').value
+  };
+  try {
+    const saved = await api(`/carriers/${old.carrier_id}/rules`, 'PUT', pack);
+    packs = packs.map(p => p.carrier_id === saved.carrier_id ? saved : p);
+    $('rcarrier').selectedOptions[0].textContent = saved.carrier_name;
+    await loadCarriers(); await refresh(); $('detail').style.display = 'none';
+    $('rmsg').textContent = 'Saved.';
+  } catch (e) { $('rmsg').textContent = e.message; }
+}
+async function createClaim() {
+  say();
+  const c = carriers.find(x => x.carrier_id === $('carrier').value);
+  try {
+    const claim = await api('/claims', 'POST', {
+      shipment_ref:$('ref').value, carrier_id:c.carrier_id, mode:c.mode, claim_type:$('type').value,
+      delivery_date:$('ddate').value, ship_date:$('sdate').value || null, client:$('client').value, notes:$('notes').value,
+      freight_charge:$('freight').value, salvage_value:$('salvage').value,
+      items:[{ sku:$('sku').value, quantity_affected:+$('qty').value, unit_cost:$('cost').value, unit_weight_lb:$('wt').value }]
+    });
+    await refresh(); show(claim.id);
+  } catch (e) { say(e.message); }
+}
+async function refresh() {
+  const { claims, totals } = await api('/claims?include_closed=true');
+  const status = $('fstatus').value, carrier = $('fcarrier').value, type = $('ftype').value;
+  const notFiled = ['Draft','Ready for review','Approved'];
+  const shown = claims.filter(c =>
+    (status === 'all' || (status === 'open' ? notFiled.includes(c.status) : c.status === status)) &&
+    (!carrier || c.incident.carrier_id === carrier) &&
+    (!type || c.incident.claim_type === type));
+  $('totals').textContent = `${totals.open} open · $${totals.claimed} claimed · $${totals.recovered} recovered`;
+  $('list').innerHTML = shown.map(c => `<tr class="row ${({'Ready for review':'ready', 'Approved':'approved', 'Filed':'filed'})[c.status] || ''}" onclick="show('${c.id}')"><td>${c.id}</td><td>${c.incident.claim_type}</td><td>${esc(c.incident.shipment_ref)}</td><td>${esc(carriers.find(x => x.carrier_id === c.incident.carrier_id)?.name || c.incident.carrier_id)}</td><td>${new Date(c.created_at).toLocaleDateString()}</td>
+    <td><span class="pill ${({'Draft':'Critical', 'Ready for review':'Warning'})[c.status] || ''}">${c.status}</span></td><td>${c.deadline ? `<span class="pill ${c.deadline.level}">${c.deadline.filing_deadline} · ${c.deadline.level}</span>` : '–'}</td>
+    <td>${c.valuation ? '$' + c.valuation.claimed_amount : '–'}</td></tr>`).join('') || '<tr><td colspan="8">No claims match these filters.</td></tr>';
+}
+const DOCS = ['bol','pod','commercial_invoice','photos','inspection_report','packing_list'];
+async function show(id) {
+  $('role').onchange = () => show(id);
+  const c = await api('/claims/' + id); const el = $('detail'); el.style.display = 'block';
+  const cl = c.checklist, v = c.valuation, d = c.draft;
+  const pack = (await api('/carriers/rules')).find(p => p.carrier_id === c.incident.carrier_id);
+  const need = pack?.required_documents[c.incident.claim_type] || [], have = c.documents.map(x => x.doc_type);
+  el.innerHTML = `<h2>${c.id} · ${c.status}</h2>
+    <p>Created by: ${esc(c.created_by)}</p>
+    ${c.carrier_claim_number ? `<p><b>Carrier claim number:</b> ${esc(c.carrier_claim_number)}</p>` : ''}
+    <p><b>${esc(pack?.carrier_name || c.incident.carrier_id)} requires for ${c.incident.claim_type}:</b>
+      ${need.map(x => `<span class="pill ${have.includes(x) ? 'OK' : 'Critical'}">${have.includes(x) ? '✓' : '✗'} ${x}</span>`).join(' ') || 'no documents'}</p>
+    <p>Add document: <select id="dt" onchange="showAccepted()">${DOCS.map(x=>`<option>${x}</option>`).join('')}</select>
+    <button class="alt" onclick="$('file').click()">Upload</button>
+    <input type="file" id="file" hidden onchange="addDoc('${id}')">
+    <button onclick="run('${id}','analyze')">Run AI pipeline</button></p>
+    <p id="accepted" style="color:var(--quiet); font-size:12px"></p>
+    <p>Attached: ${c.documents.map(x => `${x.doc_type} (<a href="/claims/${id}/documents/${x.id}">${esc(x.filename)}</a>)`).join(', ') || 'none'}</p>
+    ${cl ? `<p><b>Evidence:</b> ${cl.completeness_pct}% · missing: ${cl.missing.join(', ') || 'none'}</p>` : ''}
+    ${c.deadline ? `<p><b>File by:</b> <span class="pill ${c.deadline.level}">${c.deadline.filing_deadline} (${c.deadline.days_remaining} days)</span></p>` : ''}
+    ${v ? `<p><b>Claim:</b> $${v.claimed_amount} (goods $${v.goods_value} + freight $${v.freight_included} − salvage $${v.salvage_deducted}${v.capped ? `, capped at $${v.liability_cap}` : ''})</p>` : ''}
+    ${d ? `<p><b>Draft</b> (${d.source}, guardrails ${d.guardrail_passed ? 'passed' : 'failed: ' + d.guardrail_issues.join('; ')})</p><pre>${esc(d.letter)}</pre>` : ''}
+    <p>${c.status === 'Ready for review' ? `<button onclick="run('${id}','approve')">Approve</button> <button class="alt" onclick="run('${id}','reject')">Send back</button>` : ''}
+       ${c.status === 'Approved' ? `<button onclick="fileIt('${id}')">Mark filed</button>` : ''}
+       ${$('role').value !== 'Associate' && ['Draft','Ready for review'].includes(c.status) ? `<button class="alt" onclick="removeClaim('${id}')">Delete</button>` : ''}
+       <a href="/claims/${id}/export?format=md" target="_blank">Export packet</a></p>`;
+  showAccepted();
+}
+function showAccepted() {
+  const types = docTypes[$('dt').value];
+  $('file').accept = types.map(t => '.' + t).join(',');
+  $('accepted').textContent = `Accepted for ${$('dt').value}: ${types.join(', ')} (10 MB max)`;
+}
+async function addDoc(id) {
+  const file = $('file').files[0], type = $('dt').value;
+  if (!file) return;
+  say();
+  try {
+    const query = new URLSearchParams({ doc_type:type, filename:file.name });
+    const r = await fetch(`/claims/${id}/upload?${query}`, { method:'POST', body:file,
+      headers:{ ...hdr(), 'Content-Type':'application/octet-stream' } });
+    if (!r.ok) throw new Error((await r.json()).detail);
+    await refresh(); await show(id); $('dt').value = type; showAccepted();
+  } catch(e) { $('file').value = ''; say(e.message); $('accepted').textContent = e.message; }
+}
+async function run(id, action) { say(); try { await api(`/claims/${id}/${action}`, 'POST', action==='analyze' ? undefined : { comment:'' }); await refresh(); show(id); } catch(e) { say(e.message); } }
+async function removeClaim(id) { if (!confirm(`Delete ${id}? This cannot be undone.`)) return;
+  say(); try { await api('/claims/' + id, 'DELETE'); $('detail').style.display = 'none'; await refresh(); } catch(e) { say(e.message); } }
+async function fileIt(id) { const n = prompt('Carrier claim number'); if (!n) return;
+  try { await api(`/claims/${id}/file`, 'POST', { carrier_claim_number:n, filed_date:new Date().toISOString().slice(0,10) }); await refresh(); show(id); } catch(e) { say(e.message); } }
+init();
+</script>
+</body>
+</html>

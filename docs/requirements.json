@@ -1,0 +1,218 @@
+[
+  {
+    "id": "FR-01",
+    "title": "Record an incident",
+    "priority": "Must",
+    "component": "models/api",
+    "points": 2,
+    "sprint": 1
+  },
+  {
+    "id": "FR-02",
+    "title": "Validate intake",
+    "priority": "Must",
+    "component": "models/api",
+    "points": 2,
+    "sprint": 1
+  },
+  {
+    "id": "FR-03",
+    "title": "Attach typed documents",
+    "priority": "Must",
+    "component": "api",
+    "points": 2,
+    "sprint": 1
+  },
+  {
+    "id": "FR-04",
+    "title": "Evidence checklist",
+    "priority": "Must",
+    "component": "services/EvidenceAgent",
+    "points": 3,
+    "sprint": 1
+  },
+  {
+    "id": "FR-05",
+    "title": "Filing deadline and alert levels",
+    "priority": "Must",
+    "component": "services/DeadlineAgent",
+    "points": 3,
+    "sprint": 1
+  },
+  {
+    "id": "FR-06",
+    "title": "Claim valuation with liability cap",
+    "priority": "Must",
+    "component": "services/ValuationAgent",
+    "points": 5,
+    "sprint": 2
+  },
+  {
+    "id": "FR-07",
+    "title": "AI-drafted claim letter with fallback",
+    "priority": "Must",
+    "component": "llm/DraftingAgent",
+    "points": 5,
+    "sprint": 2
+  },
+  {
+    "id": "FR-08",
+    "title": "Guardrail check of AI drafts",
+    "priority": "Must",
+    "component": "guardrails/GuardrailAgent",
+    "points": 5,
+    "sprint": 3
+  },
+  {
+    "id": "FR-09",
+    "title": "Human approval, Manager over $5,000",
+    "priority": "Must",
+    "component": "lifecycle/api",
+    "points": 3,
+    "sprint": 3
+  },
+  {
+    "id": "FR-10",
+    "title": "Claim lifecycle state machine",
+    "priority": "Must",
+    "component": "lifecycle",
+    "points": 3,
+    "sprint": 3
+  },
+  {
+    "id": "FR-11",
+    "title": "Carrier response dates",
+    "priority": "Should",
+    "component": "services/api",
+    "points": 1,
+    "sprint": 4
+  },
+  {
+    "id": "FR-12",
+    "title": "Open claims sorted by deadline",
+    "priority": "Should",
+    "component": "api/ui",
+    "points": 2,
+    "sprint": 4
+  },
+  {
+    "id": "FR-13",
+    "title": "Audit log",
+    "priority": "Must",
+    "component": "repository/agents",
+    "points": 2,
+    "sprint": 4
+  },
+  {
+    "id": "FR-14",
+    "title": "Export claim packet",
+    "priority": "Could",
+    "component": "export",
+    "points": 1,
+    "sprint": 4
+  },
+  {
+    "id": "NFR-01",
+    "title": "Performance",
+    "priority": "NFR",
+    "component": "api",
+    "points": 1,
+    "sprint": 4
+  },
+  {
+    "id": "NFR-02",
+    "title": "AI failure never blocks",
+    "priority": "NFR",
+    "component": "agents/llm",
+    "points": 2,
+    "sprint": 2
+  },
+  {
+    "id": "NFR-03",
+    "title": "Roles and no personal data to AI",
+    "priority": "NFR",
+    "component": "lifecycle/llm",
+    "points": 2,
+    "sprint": 3
+  },
+  {
+    "id": "NFR-04",
+    "title": "Append-only audit",
+    "priority": "NFR",
+    "component": "repository",
+    "points": 1,
+    "sprint": 4
+  },
+  {
+    "id": "NFR-05",
+    "title": "Rule packs as data; 80% coverage",
+    "priority": "NFR",
+    "component": "rules",
+    "points": 1,
+    "sprint": 1
+  },
+  {
+    "id": "NFR-06",
+    "title": "Usability: one-screen flow",
+    "priority": "NFR",
+    "component": "ui",
+    "points": 2,
+    "sprint": 4
+  },
+  {
+    "id": "NFR-07",
+    "title": "Python 3.11+ and SQLite",
+    "priority": "NFR",
+    "component": "all",
+    "points": 1,
+    "sprint": 1
+  },
+  {
+    "id": "NFR-08",
+    "title": "Valuation computed in code",
+    "priority": "NFR",
+    "component": "services",
+    "points": 1,
+    "sprint": 2
+  },
+  {
+    "id": "US-1",
+    "title": "Associate reports with photo",
+    "priority": "Story",
+    "component": "api",
+    "points": 0,
+    "sprint": 4
+  },
+  {
+    "id": "US-2",
+    "title": "Missing documents named",
+    "priority": "Story",
+    "component": "api",
+    "points": 0,
+    "sprint": 4
+  },
+  {
+    "id": "US-3",
+    "title": "Draft matches valuation",
+    "priority": "Story",
+    "component": "api",
+    "points": 0,
+    "sprint": 4
+  },
+  {
+    "id": "US-4",
+    "title": "High value routed to Manager",
+    "priority": "Story",
+    "component": "api",
+    "points": 0,
+    "sprint": 4
+  },
+  {
+    "id": "US-5",
+    "title": "Critical claims listed first",
+    "priority": "Story",
+    "component": "api",
+    "points": 0,
+    "sprint": 4
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "carrier_id": "odfl",
+  "carrier_name": "Old Dominion Freight Line",
+  "mode": "LTL",
+  "filing_window": {
+    "months": 9
+  },
+  "include_freight_charge": false,
+  "liability": {
+    "type": "per_lb",
+    "limit_per_lb": "5.00",
+    "max_per_claim": "50000.00"
+  },
+  "required_documents": {
+    "damage": [
+      "bol",
+      "pod",
+      "commercial_invoice",
+      "photos"
+    ],
+    "loss": [
+      "bol",
+      "commercial_invoice"
+    ],
+    "shortage": [
+      "bol",
+      "pod",
+      "commercial_invoice",
+      "packing_list"
+    ]
+  },
+  "notes": "NEW goods at default liability only (used goods: $0.10/lb; some commodities and contracts differ). Report concealed damage within 5 business days. Tariff 100-Q Item 594. Document list and shipping refund not verified."
+}
