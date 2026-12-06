@@ -163,6 +163,22 @@ model. Without a key the template is used and everything still works.
 **API docs:** http://127.0.0.1:8000/docs. Send `X-User` and `X-Role`
 (`Associate`, `Specialist`, `Manager`) headers.
 
+## Example package
+
+`example_package/` has sample files to upload while trying the app. They match the lamp example
+(`BOL-48213`, 6 of 24 lamps broken). The PDFs are fictional.
+
+| File | Upload it as |
+| --- | --- |
+| `bol.pdf` | `bol` |
+| `pod.pdf` | `pod` |
+| `commercial_invoice.pdf` | `commercial_invoice` |
+| `LAMP-220_pack_n_pic.jpg` | `photos` |
+| `inspection_report.pdf` | `inspection_report` (optional) |
+| `packing_list.pdf` | `packing_list` (needed for shortage claims) |
+
+The photo shows the packed box, not damage. Its shipping labels are blacked out.
+
 ## Test it
 
 ```bash
@@ -192,6 +208,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs both, and requires at least 80%
 | `claimpro/export.py` | Downloads a claim packet |
 | `tools/pm_agents.py` | Project planning and progress reports |
 | `tests/` | Automated tests |
+| `example_package/` | Sample documents to upload |
 
 ## Limits of this prototype
 
