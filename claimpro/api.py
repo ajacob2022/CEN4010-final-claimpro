@@ -269,6 +269,10 @@ def create_app(repo: Optional[Repository] = None, rules: Optional[RuleRegistry] 
     @app.get("/claims/{claim_id}/export")
     def export_claim(claim_id: str, format: str = "json"):  # FR-14
         claim = load(claim_id)
+        if format == "zip":
+            return Response(export.to_zip(claim, lambda doc_id: repo.get_file(claim_id, doc_id)),
+                            media_type="application/zip",
+                            headers={"Content-Disposition": f'attachment; filename="{claim.id}.zip"'})
         if format == "md":
             return PlainTextResponse(export.to_markdown(claim), media_type="text/markdown")
         return PlainTextResponse(export.to_json(claim), media_type="application/json")

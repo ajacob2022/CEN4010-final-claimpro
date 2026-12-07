@@ -12,9 +12,9 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 5 0 obj
-<< /Length 876 >>
+<< /Length 861 >>
 stream
-BT /F1 10 Tf 14 TL 50 742 Td (SAMPLE - FICTIONAL DOCUMENT FOR TESTING ONLY) Tj T* () Tj T* (STRAIGHT BILL OF LADING) Tj T* (=======================) Tj T* () Tj T* (BOL number: BOL-48213          Ship date: 2026-11-23) Tj T* () Tj T* (Carrier:    Gulfstream Freight Lines) Tj T* (Shipper:    Coastline Fulfillment \(for Sunbird Home Goods\)) Tj T* (            100 Example Way, Tampa, FL 00000) Tj T* (Consignee:  Harbor Lane Furnishings) Tj T* (            200 Sample Street, Orlando, FL 00000) Tj T* () Tj T* (Handling units: 1 pallet) Tj T* (SKU        Description           Qty   Unit wt   Total wt) Tj T* (LAMP-220   Ceramic table lamp     24    9 lb      216 lb) Tj T* () Tj T* (Freight charges \(prepaid\): $142.00) Tj T* (Condition at pickup: received in apparent good order) Tj T* () Tj T* (Shipper signature: J. Sample          Driver signature: R. Example) Tj T* ET
+BT /F1 10 Tf 14 TL 50 742 Td (SAMPLE - FICTIONAL DOCUMENT FOR TESTING ONLY) Tj T* () Tj T* (STRAIGHT BILL OF LADING) Tj T* (=======================) Tj T* () Tj T* (BOL number: BOL-48213          Ship date: 2026-11-23) Tj T* () Tj T* (Carrier:    Gulfstream Freight Lines) Tj T* (Shipper:    SHIP'N \(for Sunbird Home Goods\)) Tj T* (            100 Example Way, Tampa, FL 00000) Tj T* (Consignee:  Harbor Lane Furnishings) Tj T* (            200 Sample Street, Orlando, FL 00000) Tj T* () Tj T* (Handling units: 1 pallet) Tj T* (SKU        Description           Qty   Unit wt   Total wt) Tj T* (LAMP-220   Ceramic table lamp     24    9 lb      216 lb) Tj T* () Tj T* (Freight charges \(prepaid\): $142.00) Tj T* (Condition at pickup: received in apparent good order) Tj T* () Tj T* (Shipper signature: J. Sample          Driver signature: R. Example) Tj T* ET
 endstream
 endobj
 xref
@@ -28,5 +28,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-1236
+1221
 %%EOF

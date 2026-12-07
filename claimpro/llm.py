@@ -105,7 +105,7 @@ def template_letter(facts: dict) -> str:
         f"To: {facts['carrier']} Claims Department",
         f"Re: Freight {facts['claim_type']} claim, shipment {facts['shipment_ref']}",
         "",
-        f"Coastline Fulfillment, on behalf of {facts['client']}, files this claim for "
+        f"SHIP'N, on behalf of {facts['client']}, files this claim for "
         f"{facts['claim_type']} to shipment {facts['shipment_ref']}, delivered or due on {facts['delivery_date']}.",
         "",
         "Affected items:",
@@ -123,5 +123,5 @@ def template_letter(facts: dict) -> str:
         lines.append("The amount claimed reflects the carrier's applicable liability limit.")
     lines += ["", "We request acknowledgment of this claim and payment of the amount claimed.", "", "Enclosures:"]
     lines += [f"- {e}" for e in facts["enclosures"]] or ["- None"]
-    lines += ["", "Claims Department, Coastline Fulfillment"]
+    lines += ["", "Claims Department, SHIP'N"]
     return "\n".join(lines)

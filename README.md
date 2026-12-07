@@ -2,7 +2,7 @@
 
 **A helper that prepares damaged, lost or short shipment claims.**
 
-Class project (CEN 4010). The companies (Coastline Fulfillment, Gulfstream Freight Lines,
+Class project (CEN 4010). The companies (SHIP'N, Gulfstream Freight Lines,
 ParcelJet Express) are made up, and their carrier rules are examples only. Rules for FedEx,
 USPS and Old Dominion are simplified from published terms (see below).
 
@@ -155,7 +155,7 @@ Open http://127.0.0.1:8000
 3. Click **Run AI pipeline**.
 4. Read the letter, then click **Approve**.
 
-Use the filters above the claims list to narrow it by status, carrier or claim type.
+Use the filters above the claims list to narrow it by status, carrier or claim type, or to sort it.
 
 **Turn on AI writing (optional):** set `ANTHROPIC_API_KEY`. Set `CLAIMPRO_MODEL` to change the
 model. Without a key the template is used and everything still works.
@@ -205,7 +205,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs both, and requires at least 80%
 | `claimpro/models.py` | The shape of the data |
 | `claimpro/repository.py` | Saves claims and a history log that cannot be edited |
 | `claimpro/uploads.py` | Which file types each document accepts |
-| `claimpro/export.py` | Downloads a claim packet |
+| `claimpro/export.py` | Downloads a claim packet (ZIP with the summary, letter and uploaded files) |
 | `tools/pm_agents.py` | Project planning and progress reports |
 | `tests/` | Automated tests |
 | `example_package/` | Sample documents to upload |

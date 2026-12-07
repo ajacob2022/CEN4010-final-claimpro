@@ -23,13 +23,15 @@
   tr.row.filed { background:#1f6b41; color:#fff; } tr.row.filed:hover { background:#185533; }
   tr.row.filed .pill { color:#fff; }
   tr.row.ready { background:#ffe8c7; } tr.row.ready:hover { background:#ffdba6; }
+  tr.row.selected td { border-top:2px solid var(--accent); border-bottom:2px solid var(--accent); font-weight:600; }
+  tr.row.selected td:first-child { box-shadow:inset 6px 0 0 var(--accent); }
   .pill { white-space:nowrap; padding:1px 8px; border-radius:10px; font-size:12px; border:1px solid currentColor; }
   .OK { color:var(--ok); } .Warning { color:var(--warn); } .Critical, .Expired { color:var(--bad); }
   pre { white-space:pre-wrap; background:#f6f7f9; padding:10px; border-radius:6px; border:1px solid var(--line); }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .totals { color:var(--quiet); margin-bottom:8px; }
   #msg { color:var(--bad); min-height:18px; }
-  .filters { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; }
+  .filters { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:10px; }
   .filters label { margin:0; }
   dialog { width:560px; max-width:95vw; max-height:90vh; border:1px solid var(--line); border-radius:8px; padding:16px; color:var(--ink); }
   dialog::backdrop { background:rgba(0,0,0,.4); }
@@ -39,7 +41,7 @@
 </head>
 <body>
 <header>
-  <h1>CLaiMpro</h1><span style="color:var(--quiet)">Carrier claim preparation · Coastline Fulfillment (fictional)</span>
+  <h1>CLaiMpro</h1><span style="color:var(--quiet)">Carrier claim preparation · SHIP'N (fictional)</span>
   <div class="who">
     <input id="user" value="adam" style="width:110px" aria-label="User">
     <select id="role" aria-label="Role"><option>Associate</option><option selected>Specialist</option><option>Manager</option></select>
@@ -58,9 +60,13 @@
       <label>Claim type<select id="type"><option>damage</option><option>loss</option><option>shortage</option></select></label>
       <label>Delivery date<input id="ddate" type="date"></label>
     </div>
-    <label>Client brand<input id="client" value="Sunbird Home Goods"></label>
+    <label>Client brand<input id="client" list="brands" value="Sunbird Home Goods" placeholder="Type to search" autocomplete="off"
+      onfocus="this.dataset.last = this.value; this.value = ''" onblur="this.value ||= this.dataset.last; listSkus()" onchange="listSkus()"></label>
+    <datalist id="brands"></datalist>
     <div class="row2">
-      <label>SKU<input id="sku" value="LAMP-220"></label>
+      <label>SKU<input id="sku" list="skus" value="LAMP-220" placeholder="Type to search" autocomplete="off"
+        onfocus="this.dataset.last = this.value; this.value = ''" onblur="this.value ||= this.dataset.last" oninput="fillDefaults()"></label>
+      <datalist id="skus"></datalist>
       <label>Qty affected<input id="qty" type="number" value="6"></label>
       <label>Unit cost ($)<input id="cost" value="84.50"></label>
       <label>Unit weight (lb)<input id="wt" value="9"></label>
@@ -81,6 +87,7 @@
         <label>Status<select id="fstatus" onchange="refresh()"><option value="open">Open</option><option value="Draft">Draft</option><option value="Ready for review">Ready for review</option><option value="Approved">Approved</option><option value="Filed">Filed</option><option value="all">All</option></select></label>
         <label>Carrier<select id="fcarrier" onchange="refresh()"><option value="">All carriers</option></select></label>
         <label>Claim type<select id="ftype" onchange="refresh()"><option value="">All types</option><option>damage</option><option>loss</option><option>shortage</option></select></label>
+        <label>Sort by<select id="fsort" onchange="refresh()"><option value="deadline-1">Deadline: soonest</option><option value="deadline--1">Deadline: latest</option><option value="created--1">Created: newest</option><option value="created-1">Created: oldest</option><option value="amount--1">Claimed: highest</option><option value="amount-1">Claimed: lowest</option></select></label>
       </div>
       <div class="totals" id="totals"></div>
       <table><thead><tr><th>Claim</th><th>Type</th><th>Shipment</th><th>Carrier</th><th>Created</th><th>Status</th><th>Deadline</th><th>Claimed</th></tr></thead><tbody id="list"></tbody></table>
@@ -99,7 +106,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-let carriers = [], docTypes = {};
+let carriers = [], docTypes = {}, selected = null;
+const mark = () => document.querySelectorAll('tr.row').forEach(r => r.classList.toggle('selected', r.dataset.id === selected));
 const hdr = () => ({ 'Content-Type':'application/json', 'X-User':$('user').value, 'X-Role':$('role').value });
 async function api(path, method='GET', body) {
   const r = await fetch(path, { method, headers: hdr(), body: body ? JSON.stringify(body) : undefined });
@@ -111,6 +119,8 @@ function say(t) { $('msg').textContent = t || ''; }
 async function init() {
   const d = new Date(); d.setDate(d.getDate() - 10); $('ddate').value = d.toISOString().slice(0,10);
   d.setDate(d.getDate() - 3); $('sdate').value = d.toISOString().slice(0,10);
+  $('brands').innerHTML = BRANDS.map(b => `<option value="${esc(b)}"></option>`).join('');
+  listSkus();
   docTypes = await api('/document-types');
   await loadCarriers();
   refresh();
@@ -124,6 +134,141 @@ async function loadCarriers() {
   $('carrier').value = picked; $('fcarrier').value = filtered;
   $('carrier').onchange = () => $('cnotes').textContent = carriers.find(x => x.carrier_id === $('carrier').value).notes;
   $('carrier').onchange();
+}
+const CATALOG = {
+  'Alder & Finch Apparel': ['TEE-101', 'JKT-340', 'DNM-512'],
+  'Bayside Pet Supply': ['LEASH-14', 'PETBED-30', 'FEEDER-08'],
+  'Beacon Audio': ['SPKR-55', 'HDPH-210', 'SNDBAR-90'],
+  'Bluewater Outdoor Gear': ['KAYAK-PDL-2', 'DRYBAG-20', 'COOLER-45'],
+  'Brightleaf Teas': ['TEA-GRN-50', 'TEA-CHAI-50', 'TEAPOT-12'],
+  'Cedar Hollow Furniture': ['CHAIR-410', 'TABLE-620', 'SHELF-205'],
+  'Copper Kettle Kitchenware': ['KETTLE-17', 'PAN-CU-10', 'KNIFE-SET-6'],
+  'Coral Reef Swimwear': ['SWIM-W-31', 'TRUNK-M-22', 'RASH-15'],
+  'Driftwood Candle Co.': ['CNDL-SOY-08', 'CNDL-PIL-3', 'DIFF-100'],
+  'Evergreen Garden Tools': ['PRUNER-9', 'HOSE-50FT', 'SHOVEL-48'],
+  'Foxglove Skincare': ['SERUM-30', 'CREAM-50', 'CLNSR-200'],
+  'Granite Peak Fitness': ['DUMBBELL-25', 'KBELL-16', 'YOGAMAT-6'],
+  'Harborview Linens': ['SHEET-QN-400', 'DUVET-KG', 'TOWEL-SET-8'],
+  'Ironclad Hardware': ['DRILL-20V', 'HINGE-4PK', 'TOOLBOX-22'],
+  'Juniper Baby Co.': ['STROLLER-3', 'CRIB-SHT-2', 'BOTTLE-4PK'],
+  'Lumen Lighting Studio': ['PNDT-300', 'SCONCE-12', 'FLRLMP-65'],
+  'Maple Street Toys': ['BLOCKS-100', 'PUZZLE-500', 'PLUSH-BEAR'],
+  'Meridian Office Supply': ['DESKORG-5', 'STAPLER-HD', 'PAPER-A4-10'],
+  'Northstar Electronics': ['TV-55', 'MONITOR-27', 'ROUTER-AX'],
+  'Orchard Lane Foods': ['JAM-STRW-12', 'HONEY-16', 'GRANOLA-24'],
+  'Pinecrest Camping': ['TENT-4P', 'SLPBAG-20F', 'STOVE-2B'],
+  'Quill & Paper Stationery': ['JRNL-A5', 'PEN-FNT-01', 'CARDS-50PK'],
+  'Redwood Cycle Works': ['HELMET-M', 'BIKELOCK-12', 'WHEEL-700C'],
+  'Saltmarsh Surf Shop': ['SURFBRD-72', 'WETSUIT-32', 'FINSET-3'],
+  'Sunbird Home Goods': ['LAMP-220', 'VASE-140', 'MIRROR-36'],
+  'Tidewater Footwear': ['BOOT-WP-10', 'SANDAL-08', 'SNKR-09'],
+  'Velvet Moth Decor': ['PILLOW-VLV-18', 'THROW-50', 'WALLART-24'],
+  'Willow Creek Wellness': ['VITD-90', 'HUMID-4L', 'MASSGR-02'],
+};
+// made-up values per SKU: unit cost ($), unit weight (lb), freight charge ($)
+const DEFAULTS = {
+  'TEE-101': ['12.00', '0.5', '38.00'],
+  'JKT-340': ['64.00', '2', '55.00'],
+  'DNM-512': ['28.00', '1.5', '48.00'],
+  'LEASH-14': ['9.50', '0.4', '32.00'],
+  'PETBED-30': ['36.00', '6', '78.00'],
+  'FEEDER-08': ['44.00', '4', '62.00'],
+  'SPKR-55': ['89.00', '7', '85.00'],
+  'HDPH-210': ['119.00', '1', '45.00'],
+  'SNDBAR-90': ['179.00', '12', '96.00'],
+  'KAYAK-PDL-2': ['58.00', '3', '70.00'],
+  'DRYBAG-20': ['22.00', '1.5', '40.00'],
+  'COOLER-45': ['135.00', '24', '150.00'],
+  'TEA-GRN-50': ['8.75', '0.5', '30.00'],
+  'TEA-CHAI-50': ['9.25', '0.5', '30.00'],
+  'TEAPOT-12': ['31.00', '3', '58.00'],
+  'CHAIR-410': ['145.00', '22', '165.00'],
+  'TABLE-620': ['320.00', '68', '240.00'],
+  'SHELF-205': ['98.00', '35', '155.00'],
+  'KETTLE-17': ['52.00', '4', '60.00'],
+  'PAN-CU-10': ['76.00', '5', '64.00'],
+  'KNIFE-SET-6': ['110.00', '6', '66.00'],
+  'SWIM-W-31': ['24.00', '0.4', '35.00'],
+  'TRUNK-M-22': ['18.00', '0.4', '35.00'],
+  'RASH-15': ['21.00', '0.5', '35.00'],
+  'CNDL-SOY-08': ['11.00', '1.2', '46.00'],
+  'CNDL-PIL-3': ['19.00', '3', '54.00'],
+  'DIFF-100': ['16.00', '1', '42.00'],
+  'PRUNER-9': ['17.50', '0.8', '40.00'],
+  'HOSE-50FT': ['34.00', '9', '72.00'],
+  'SHOVEL-48': ['29.00', '5', '80.00'],
+  'SERUM-30': ['26.00', '0.3', '34.00'],
+  'CREAM-50': ['21.00', '0.4', '34.00'],
+  'CLNSR-200': ['14.00', '0.7', '36.00'],
+  'DUMBBELL-25': ['38.00', '25', '160.00'],
+  'KBELL-16': ['45.00', '35', '175.00'],
+  'YOGAMAT-6': ['19.00', '3', '52.00'],
+  'SHEET-QN-400': ['54.00', '4', '62.00'],
+  'DUVET-KG': ['88.00', '7', '82.00'],
+  'TOWEL-SET-8': ['42.00', '6', '74.00'],
+  'DRILL-20V': ['99.00', '6', '68.00'],
+  'HINGE-4PK': ['7.50', '1', '36.00'],
+  'TOOLBOX-22': ['47.00', '11', '88.00'],
+  'STROLLER-3': ['210.00', '27', '170.00'],
+  'CRIB-SHT-2': ['18.00', '0.8', '38.00'],
+  'BOTTLE-4PK': ['15.00', '1', '38.00'],
+  'PNDT-300': ['112.00', '8', '90.00'],
+  'SCONCE-12': ['48.00', '3', '58.00'],
+  'FLRLMP-65': ['135.00', '18', '130.00'],
+  'BLOCKS-100': ['27.00', '4', '56.00'],
+  'PUZZLE-500': ['11.00', '1.5', '40.00'],
+  'PLUSH-BEAR': ['14.50', '1', '44.00'],
+  'DESKORG-5': ['23.00', '2.5', '48.00'],
+  'STAPLER-HD': ['31.00', '3', '46.00'],
+  'PAPER-A4-10': ['42.00', '50', '180.00'],
+  'TV-55': ['380.00', '42', '210.00'],
+  'MONITOR-27': ['189.00', '14', '105.00'],
+  'ROUTER-AX': ['128.00', '2.5', '50.00'],
+  'JAM-STRW-12': ['33.00', '14', '92.00'],
+  'HONEY-16': ['9.00', '1.4', '40.00'],
+  'GRANOLA-24': ['36.00', '18', '98.00'],
+  'TENT-4P': ['165.00', '13', '100.00'],
+  'SLPBAG-20F': ['74.00', '4.5', '68.00'],
+  'STOVE-2B': ['82.00', '10', '84.00'],
+  'JRNL-A5': ['8.00', '0.8', '32.00'],
+  'PEN-FNT-01': ['35.00', '0.2', '28.00'],
+  'CARDS-50PK': ['12.00', '1', '34.00'],
+  'HELMET-M': ['46.00', '1', '48.00'],
+  'BIKELOCK-12': ['29.00', '3', '44.00'],
+  'WHEEL-700C': ['140.00', '5', '95.00'],
+  'SURFBRD-72': ['360.00', '16', '220.00'],
+  'WETSUIT-32': ['125.00', '4', '66.00'],
+  'FINSET-3': ['55.00', '1.5', '45.00'],
+  'LAMP-220': ['84.50', '9', '142.00'],
+  'VASE-140': ['39.00', '5', '118.00'],
+  'MIRROR-36': ['96.00', '21', '158.00'],
+  'BOOT-WP-10': ['72.00', '4', '60.00'],
+  'SANDAL-08': ['26.00', '1.5', '40.00'],
+  'SNKR-09': ['58.00', '2.5', '48.00'],
+  'PILLOW-VLV-18': ['17.00', '1.5', '52.00'],
+  'THROW-50': ['33.00', '3', '56.00'],
+  'WALLART-24': ['49.00', '6', '92.00'],
+  'VITD-90': ['10.50', '0.3', '30.00'],
+  'HUMID-4L': ['44.00', '6', '70.00'],
+  'MASSGR-02': ['68.00', '3', '54.00'],
+};
+const BRANDS = Object.keys(CATALOG);
+// offer only the chosen brand's SKUs
+// fill only when the SKU changes, so the user's own edits are kept
+let filled = 'LAMP-220';
+function fillDefaults() {
+  const sku = $('sku').value;
+  if (sku === filled || !DEFAULTS[sku]) return;
+  [$('cost').value, $('wt').value, $('freight').value] = DEFAULTS[sku];
+  $('salvage').value = '0';
+  filled = sku;
+}
+function listSkus() {
+  const own = CATALOG[$('client').value];
+  if (!own) return;
+  $('skus').innerHTML = own.map(k => `<option value="${k}"></option>`).join('');
+  if (!own.includes($('sku').value)) $('sku').value = own[0];
+  fillDefaults();
 }
 const TYPES = ['damage','loss','shortage'];
 let packs = [];
@@ -181,13 +326,15 @@ async function saveRules() {
     const saved = await api(`/carriers/${old.carrier_id}/rules`, 'PUT', pack);
     packs = packs.map(p => p.carrier_id === saved.carrier_id ? saved : p);
     $('rcarrier').selectedOptions[0].textContent = saved.carrier_name;
-    await loadCarriers(); await refresh(); $('detail').style.display = 'none';
+    selected = null; await loadCarriers(); await refresh(); $('detail').style.display = 'none';
     $('rmsg').textContent = 'Saved.';
   } catch (e) { $('rmsg').textContent = e.message; }
 }
 async function createClaim() {
   say();
   const c = carriers.find(x => x.carrier_id === $('carrier').value);
+  if (!BRANDS.includes($('client').value)) return say('Pick a client brand from the list.');
+  if (!CATALOG[$('client').value].includes($('sku').value)) return say(`Pick a SKU for ${$('client').value} from the list.`);
   try {
     const claim = await api('/claims', 'POST', {
       shipment_ref:$('ref').value, carrier_id:c.carrier_id, mode:c.mode, claim_type:$('type').value,
@@ -206,13 +353,21 @@ async function refresh() {
     (status === 'all' || (status === 'open' ? notFiled.includes(c.status) : c.status === status)) &&
     (!carrier || c.incident.carrier_id === carrier) &&
     (!type || c.incident.claim_type === type));
+  const [by, ...dir] = $('fsort').value.split('-');
+  const key = { deadline: c => c.deadline ? Date.parse(c.deadline.filing_deadline) : null,
+    created: c => Date.parse(c.created_at), amount: c => c.valuation ? +c.valuation.claimed_amount : null }[by];
+  const sign = dir.join('-') === '1' ? 1 : -1;
+  // claims without a value yet go last, whichever way the list is sorted
+  shown.sort((a, b) => (key(a) === null) - (key(b) === null) || sign * (key(a) - key(b)));
   $('totals').textContent = `${totals.open} open · $${totals.claimed} claimed · $${totals.recovered} recovered`;
-  $('list').innerHTML = shown.map(c => `<tr class="row ${({'Ready for review':'ready', 'Approved':'approved', 'Filed':'filed'})[c.status] || ''}" onclick="show('${c.id}')"><td>${c.id}</td><td>${c.incident.claim_type}</td><td>${esc(c.incident.shipment_ref)}</td><td>${esc(carriers.find(x => x.carrier_id === c.incident.carrier_id)?.name || c.incident.carrier_id)}</td><td>${new Date(c.created_at).toLocaleDateString()}</td>
+  $('list').innerHTML = shown.map(c => `<tr class="row ${({'Ready for review':'ready', 'Approved':'approved', 'Filed':'filed'})[c.status] || ''}" data-id="${c.id}" onclick="show('${c.id}')"><td>${c.id}</td><td>${c.incident.claim_type}</td><td>${esc(c.incident.shipment_ref)}</td><td>${esc(carriers.find(x => x.carrier_id === c.incident.carrier_id)?.name || c.incident.carrier_id)}</td><td>${new Date(c.created_at).toLocaleDateString()}</td>
     <td><span class="pill ${({'Draft':'Critical', 'Ready for review':'Warning'})[c.status] || ''}">${c.status}</span></td><td>${c.deadline ? `<span class="pill ${c.deadline.level}">${c.deadline.filing_deadline} · ${c.deadline.level}</span>` : '–'}</td>
     <td>${c.valuation ? '$' + c.valuation.claimed_amount : '–'}</td></tr>`).join('') || '<tr><td colspan="8">No claims match these filters.</td></tr>';
+  mark();
 }
 const DOCS = ['bol','pod','commercial_invoice','photos','inspection_report','packing_list'];
 async function show(id) {
+  selected = id; mark();
   $('role').onchange = () => show(id);
   const c = await api('/claims/' + id); const el = $('detail'); el.style.display = 'block';
   const cl = c.checklist, v = c.valuation, d = c.draft;
@@ -236,7 +391,7 @@ async function show(id) {
     <p>${c.status === 'Ready for review' ? `<button onclick="run('${id}','approve')">Approve</button> <button class="alt" onclick="run('${id}','reject')">Send back</button>` : ''}
        ${c.status === 'Approved' ? `<button onclick="fileIt('${id}')">Mark filed</button>` : ''}
        ${$('role').value !== 'Associate' && ['Draft','Ready for review'].includes(c.status) ? `<button class="alt" onclick="removeClaim('${id}')">Delete</button>` : ''}
-       <a href="/claims/${id}/export?format=md" target="_blank">Export packet</a></p>`;
+       <a href="/claims/${id}/export?format=zip">Export packet</a></p>`;
   showAccepted();
 }
 function showAccepted() {

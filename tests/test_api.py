@@ -1,8 +1,10 @@
 """Integration tests through the REST API, plus user-story acceptance tests."""
+import io
 import json
 import shutil
 import statistics
 import time
+import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -235,6 +237,21 @@ def test_upload_checks_file_type_and_stores_file(api_factory):
     doc = send("bol", "my bill.pdf", pdf).json()["documents"][-1]
     assert doc["filename"] == "my bill.pdf"
     assert c.get(f"/claims/{cid}/documents/{doc['id']}").content == pdf
+
+
+@pytest.mark.req("FR-14")
+def test_export_zip_holds_uploaded_files(api_factory):
+    """The ZIP packet contains the summary and each uploaded file, even with equal names."""
+    c, _ = api_factory()
+    cid = new_claim(c, docs=["photos"])  # name recorded without a file
+    pdf = b"%PDF-1.4 test"
+    for doc_type in ("bol", "pod"):
+        c.post(f"/claims/{cid}/upload", params={"doc_type": doc_type, "filename": "scan.pdf"},
+               content=pdf, headers=SPEC)
+    z = zipfile.ZipFile(io.BytesIO(c.get(f"/claims/{cid}/export?format=zip").content))
+    assert sorted(z.namelist()) == ["claim_packet.md", "documents/02_bol_scan.pdf", "documents/03_pod_scan.pdf"]
+    assert z.read("documents/02_bol_scan.pdf") == pdf
+    assert "(no file uploaded)" in z.read("claim_packet.md").decode()
 
 
 # ---------- performance ----------
