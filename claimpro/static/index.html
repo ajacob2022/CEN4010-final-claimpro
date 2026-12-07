@@ -392,7 +392,11 @@ async function show(id) {
        ${c.status === 'Approved' ? `<button onclick="fileIt('${id}')">Mark filed</button>` : ''}
        ${$('role').value !== 'Associate' && ['Draft','Ready for review'].includes(c.status) ? `<button class="alt" onclick="removeClaim('${id}')">Delete</button>` : ''}
        <a href="/claims/${id}/export?format=zip">Export packet</a></p>`;
+  // start on the first required document that is still missing
+  const next = need.find(x => !have.includes(x));
+  if (next) $('dt').value = next;
   showAccepted();
+  return next;
 }
 function showAccepted() {
   const types = docTypes[$('dt').value];
@@ -408,7 +412,9 @@ async function addDoc(id) {
     const r = await fetch(`/claims/${id}/upload?${query}`, { method:'POST', body:file,
       headers:{ ...hdr(), 'Content-Type':'application/octet-stream' } });
     if (!r.ok) throw new Error((await r.json()).detail);
-    await refresh(); await show(id); $('dt').value = type; showAccepted();
+    await refresh();
+    // nothing left to ask for: stay on the type just uploaded
+    if (!await show(id)) { $('dt').value = type; showAccepted(); }
   } catch(e) { $('file').value = ''; say(e.message); $('accepted').textContent = e.message; }
 }
 async function run(id, action) { say(); try { await api(`/claims/${id}/${action}`, 'POST', action==='analyze' ? undefined : { comment:'' }); await refresh(); show(id); } catch(e) { say(e.message); } }
